@@ -1,120 +1,72 @@
-import { useState, useEffect, useCallback } from 'react';
-import { collection, query, orderBy, onSnapshot, addDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../services/firebase';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Alert } from 'react-native';
+import { JournalEntry, MoodType, JournalRepository } from '../services/repositories/JournalRepository';
+import { isFirebaseActive } from '../services/firebase';
+import { useToast } from '../context/ToastContext';
 
-export type MoodType = 'happy' | 'neutral' | 'sad' | 'tired';
-
-export interface JournalEntry {
-  id: string;
-  mood: MoodType;
-  text: string;
-  createdAt: any;
-}
+export { JournalEntry, MoodType };
 
 export const useJournalData = () => {
   const { user } = useAuth();
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // MOCK STATE FALLBACK
-  const [mockEntries, setMockEntries] = useState<JournalEntry[]>([
-    { 
-      id: 'mock1', 
-      mood: 'happy', 
-      text: 'Had an amazing coffee this morning and finished the core routing architecture!', 
-      createdAt: new Date(Date.now() - 3600000) 
-    },
-    { 
-      id: 'mock2', 
-      mood: 'neutral', 
-      text: 'Standard day. Worked on some UI components. Nothing crazy.', 
-      createdAt: new Date(Date.now() - 86400000) 
-    },
-    { 
-      id: 'mock3', 
-      mood: 'tired', 
-      text: 'Stayed up way too late thinking about the implications of React reconciliation.', 
-      createdAt: new Date(Date.now() - 172800000) 
-    },
-  ]);
-
-  const isFirebaseActive = !!user && process.env.EXPO_PUBLIC_FIREBASE_API_KEY !== 'place_holder';
+  const repoRef = useRef<JournalRepository | null>(null);
+  const { showToast } = useToast();
 
   useEffect(() => {
-    if (!isFirebaseActive) {
-      setEntries(mockEntries);
+    if (!user) {
+      setEntries([]);
       setLoading(false);
       return;
     }
 
-    if (!user) return;
+    if (!isFirebaseActive) {
+      console.warn("Firebase not active. Journal entries will not sync.");
+      setLoading(false);
+      return;
+    }
 
-    const q = query(
-      collection(db, `users/${user.uid}/journal`),
-      orderBy('createdAt', 'desc')
+    repoRef.current = new JournalRepository(user.uid);
+    setLoading(true);
+
+    const unsubscribe = repoRef.current.listenOrdered(
+      (data) => {
+        setEntries(data);
+        setLoading(false);
+      },
+      (error) => {
+        console.warn("Journal Sync Error:", error.message);
+        setLoading(false);
+      }
     );
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const fetchedEntries = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as JournalEntry[];
-      
-      setEntries(fetchedEntries);
-      setLoading(false);
-    }, (error) => {
-      console.warn("Firestore access denied. Falling back to mock data.", error);
-      setEntries(mockEntries);
-      setLoading(false);
-    });
-
     return () => unsubscribe();
-  }, [user, mockEntries, isFirebaseActive]);
+  }, [user]);
 
   const addEntry = useCallback(async (mood: MoodType, text: string) => {
-    if (!isFirebaseActive) {
-      const newEntry: JournalEntry = { 
-        id: Date.now().toString(), 
-        mood, 
-        text, 
-        createdAt: new Date() 
-      };
-      setMockEntries(prev => [newEntry, ...prev]);
-      return;
-    }
-
-    if (!user) return;
+    if (!repoRef.current) return;
     try {
-      await addDoc(collection(db, `users/${user.uid}/journal`), {
+      await repoRef.current.create({
         mood,
         text,
-        createdAt: serverTimestamp(),
       });
-    } catch (e) {
-      Alert.alert("Error", "Could not save journal entry.");
+      showToast('Reflection saved', 'success');
+    } catch (error: any) {
+      console.warn('Failed to add entry:', error.message);
+      showToast('Firebase permissions denied', 'error');
     }
-  }, [user, isFirebaseActive]);
+  }, [showToast]);
 
   const deleteEntry = useCallback(async (entryId: string) => {
-    if (!isFirebaseActive) {
-      setMockEntries(prev => prev.filter(e => e.id !== entryId));
-      return;
-    }
-
-    if (!user) return;
+    if (!repoRef.current) return;
     try {
-      await deleteDoc(doc(db, `users/${user.uid}/journal`, entryId));
-    } catch (e) {
-      Alert.alert("Error", "Could not delete journal entry.");
+      await repoRef.current.delete(entryId);
+      showToast('Reflection deleted', 'success');
+    } catch (error: any) {
+      console.warn('Failed to delete entry:', error.message);
+      showToast('Delete denied by Firebase', 'error');
     }
-  }, [user, isFirebaseActive]);
+  }, [showToast]);
 
-  return {
-    entries,
-    loading,
-    addEntry,
-    deleteEntry
-  };
+  return { entries, loading, addEntry, deleteEntry };
 };

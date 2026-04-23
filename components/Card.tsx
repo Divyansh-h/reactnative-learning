@@ -8,11 +8,14 @@ interface CardProps extends ViewProps {
   padded?: boolean;
 }
 
+import Animated, { FadeInDown } from 'react-native-reanimated';
+
 export const Card: React.FC<CardProps> = ({ children, padded = true, style, ...props }) => {
   const { colors, isDark } = useAppTheme();
 
   return (
-    <View
+    <Animated.View
+      entering={FadeInDown.springify().mass(0.8).damping(14)}
       style={[
         styles.card,
         { backgroundColor: colors.card },
@@ -23,7 +26,7 @@ export const Card: React.FC<CardProps> = ({ children, padded = true, style, ...p
       {...props}
     >
       {children}
-    </View>
+    </Animated.View>
   );
 };
 

@@ -8,6 +8,7 @@ import { Spacing } from '../theme/colors';
 import { useJournalData } from '../hooks/useJournalData';
 import { JournalComposer } from '../components/journal/JournalComposer';
 import { TimelineCard } from '../components/journal/TimelineCard';
+import { CardSkeleton } from '../components/Skeleton';
 import { Ionicons } from '@expo/vector-icons';
 
 export const JournalScreen = () => {
@@ -20,7 +21,7 @@ export const JournalScreen = () => {
 
   return (
     <GradientBackground>
-      <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         
         <View style={styles.header}>
           <Text style={[Typography.h1, { color: isDark ? '#FFF' : '#1A1A2E' }]}>Reflections</Text>
@@ -28,8 +29,13 @@ export const JournalScreen = () => {
         </View>
 
         {loading ? (
-          <View style={styles.centerFlex}>
-            <ActivityIndicator size="large" color={colors.primary} />
+          <View style={styles.listContent}>
+            <JournalComposer onSave={() => {}} />
+            <View style={{ marginTop: Spacing.m }}>
+              <CardSkeleton index={0} />
+              <CardSkeleton index={1} />
+              <CardSkeleton index={2} />
+            </View>
           </View>
         ) : (
           <FlatList

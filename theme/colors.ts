@@ -1,34 +1,46 @@
-import { Dimensions, Platform } from 'react-native';
+import { Dimensions } from 'react-native';
 
 const { width, height } = Dimensions.get('window');
 
-// Shared Pastel Gradients
-export const Gradients = {
-  primary: ['#AEC9FF', '#FFB1E1'] as const, // Soft blue to pastel pink
-  secondary: ['#C2FFD8', '#465EFB'] as const, // Mint to deeper purple/blue
-  dark: ['#1A1A2E', '#16213E'] as const,
-};
-
+// ─── MONOCHROME PALETTE ─────────────────────────────────
+// Inspired by Linear, Notion, Apple Music dark mode
 export const LightTheme = {
-  background: '#F9FAFB',
-  card: '#FFFFFF',
-  textPrimary: '#111827',
-  textSecondary: '#6B7280',
-  border: '#E5E7EB',
-  primary: '#8A4FFF', // Soft purple
-  error: '#EF4444',
-  success: '#10B981',
+  background: '#FFFFFF',
+  card: '#F5F5F5',
+  textPrimary: '#000000',
+  textSecondary: '#8E8E93',
+  border: '#E5E5EA',
+  primary: '#000000',
+  error: '#FF3B30',
+  success: '#34C759',
+  glass: {
+    backgroundColor: 'rgba(0, 0, 0, 0.03)',
+    borderColor: 'rgba(0, 0, 0, 0.06)',
+    borderWidth: 1,
+  }
 };
 
 export const DarkTheme = {
-  background: '#121212',
-  card: '#1E1E1E',
-  textPrimary: '#F9FAFB',
-  textSecondary: '#9CA3AF',
-  border: '#374151',
-  primary: '#A78BFA', // Lighter purple for dark mode
-  error: '#F87171',
-  success: '#34D399',
+  background: '#000000',
+  card: '#1C1C1E',
+  textPrimary: '#FFFFFF',
+  textSecondary: '#8E8E93',
+  border: '#2C2C2E',
+  primary: '#FFFFFF',
+  error: '#FF453A',
+  success: '#30D158',
+  glass: {
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+  }
+};
+
+// Gradients removed — monochrome doesn't use them
+export const Gradients = {
+  primary: ['#000000', '#1C1C1E'] as const,
+  secondary: ['#1C1C1E', '#2C2C2E'] as const,
+  dark: ['#000000', '#0A0A0A'] as const,
 };
 
 export const Spacing = {
@@ -44,23 +56,23 @@ export const Metrics = {
   screenWidth: width,
   screenHeight: height,
   borderRadius: 16,
-  borderRadiusSmall: 8,
+  borderRadiusSmall: 10,
   borderRadiusLarge: 24,
 };
 
 export const Shadows = {
   light: {
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 2,
   },
   dark: {
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 6,
+    shadowRadius: 8,
+    elevation: 4,
   },
 };

@@ -12,10 +12,12 @@ import { Spacing } from '../theme/colors';
 import { signOut } from 'firebase/auth';
 import { auth } from '../services/firebase';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { useRouter } from 'expo-router';
 
 export const SettingsScreen = () => {
   const { colors, isDark, toggleTheme } = useAppTheme();
   const { user } = useAuth();
+  const router = useRouter();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 
   const handleResetData = () => {
@@ -46,7 +48,18 @@ export const SettingsScreen = () => {
       'Are you sure you want to sign out?',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Sign Out', style: 'destructive', onPress: () => signOut(auth) }
+        { 
+          text: 'Sign Out', 
+          style: 'destructive', 
+          onPress: async () => {
+            try {
+              await signOut(auth);
+              router.replace('/(auth)/login');
+            } catch (error: any) {
+              Alert.alert('Sign Out Failed', error.message);
+            }
+          } 
+        }
       ]
     );
   };

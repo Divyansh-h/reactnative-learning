@@ -1,158 +1,184 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { GradientBackground } from '../components/GradientBackground';
 import { Typography } from '../theme/typography';
 import { useAppTheme } from '../context/ThemeContext';
 import { Spacing, Metrics } from '../theme/colors';
 import { useHabitsData } from '../hooks/useHabitsData';
-import { HabitCard } from '../components/habits/HabitCard';
 import { AddHabitModal } from '../components/habits/AddHabitModal';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useSensoryFeedback } from '../hooks/useSensoryFeedback';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 export const HabitsScreen = () => {
   const { colors, isDark } = useAppTheme();
   const { habits, loading, addHabit, toggleHabit, deleteHabit } = useHabitsData();
   const [modalVisible, setModalVisible] = useState(false);
+  const { successImpact, lightImpact } = useSensoryFeedback();
 
-  // Optimizations
-  const renderItem = useCallback(({ item }: any) => (
-    <View style={styles.cardWrapper}>
-      <HabitCard 
-        {...item} 
-        onToggle={toggleHabit} 
-        onDelete={deleteHabit} 
-      />
-    </View>
-  ), [toggleHabit, deleteHabit]);
+  const completedToday = habits.filter(h => h.isCompletedToday).length;
+  const progressRatio = habits.length > 0 ? completedToday / habits.length : 0;
+
+  const renderItem = useCallback(({ item, index }: any) => (
+    <Animated.View entering={FadeInDown.delay(index * 50).duration(400)}>
+      <TouchableOpacity
+        style={[styles.habitRow, { borderBottomColor: colors.border }]}
+        onPress={() => {
+          item.isCompletedToday ? lightImpact() : successImpact();
+          toggleHabit(item.id, item.isCompletedToday, item.streakCount);
+        }}
+        onLongPress={() => deleteHabit(item.id)}
+        activeOpacity={0.6}
+      >
+        {/* Check Circle */}
+        <View style={[styles.checkCircle, {
+          borderColor: item.isCompletedToday ? colors.success : (isDark ? '#48484A' : '#C7C7CC'),
+          backgroundColor: item.isCompletedToday ? colors.success : 'transparent',
+        }]}>
+          {item.isCompletedToday && <Ionicons name="checkmark" size={14} color={isDark ? '#000' : '#FFF'} />}
+        </View>
+
+        {/* Content */}
+        <View style={{ flex: 1 }}>
+          <Text style={[Typography.body, {
+            color: item.isCompletedToday ? colors.textSecondary : colors.textPrimary,
+            textDecorationLine: item.isCompletedToday ? 'line-through' : 'none',
+          }]}>
+            {item.title}
+          </Text>
+          <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
+            {item.category}
+          </Text>
+        </View>
+
+        {/* Streak Badge */}
+        {item.streakCount > 0 && (
+          <View style={styles.streakBadge}>
+            <Ionicons name="flame-outline" size={12} color={colors.textSecondary} />
+            <Text style={[Typography.caption, { color: colors.textSecondary, marginLeft: 2 }]}>
+              {item.streakCount}
+            </Text>
+          </View>
+        )}
+      </TouchableOpacity>
+    </Animated.View>
+  ), [toggleHabit, deleteHabit, colors, isDark]);
 
   const keyExtractor = useCallback((item: any) => item.id, []);
 
-  // Header Analytics
-  const completedToday = habits.filter(h => h.isCompletedToday).length;
-  const progressRatio = habits.length > 0 ? (completedToday / habits.length) * 100 : 0;
-
   return (
-    <GradientBackground>
-      <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
-        
-        {/* Screen Header */}
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
+        {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={[Typography.h1, { color: isDark ? '#FFF' : '#1A1A2E' }]}>Habits</Text>
-            <Text style={[Typography.body, { color: colors.textSecondary }]}>Build your best self.</Text>
+            <Text style={[Typography.h1, { color: colors.textPrimary }]}>Habits</Text>
+            <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
+              {completedToday} of {habits.length} complete
+            </Text>
           </View>
-          <TouchableOpacity style={[styles.addButton, { backgroundColor: colors.primary }]} onPress={() => setModalVisible(true)}>
-            <Ionicons name="add" size={24} color="#FFF" />
+          <TouchableOpacity
+            style={[styles.addButton, { backgroundColor: colors.textPrimary }]}
+            onPress={() => { lightImpact(); setModalVisible(true); }}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="add" size={20} color={isDark ? '#000' : '#FFF'} />
           </TouchableOpacity>
         </View>
 
-        {/* Global Progress */}
-        <View style={styles.progressContainer}>
-          <View style={styles.progressTextRow}>
-            <Text style={[Typography.caption, { color: colors.textSecondary }]}>DAILY GOAL</Text>
-            <Text style={[Typography.caption, { color: colors.primary, fontWeight: 'bold' }]}>{Math.round(progressRatio)}%</Text>
-          </View>
-          <View style={[styles.progressBarBg, { backgroundColor: 'rgba(150,150,150,0.2)' }]}>
-             <LinearGradient
-                colors={['#8A4FFF', '#FFB1E1']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={[styles.progressBarFill, { width: `${progressRatio}%` }]}
-              />
+        {/* Progress */}
+        <View style={styles.progressWrapper}>
+          <View style={[styles.progressBg, { backgroundColor: isDark ? '#1C1C1E' : '#F2F2F7' }]}>
+            <View style={[styles.progressFill, {
+              width: `${progressRatio * 100}%`,
+              backgroundColor: colors.textPrimary,
+            }]} />
           </View>
         </View>
 
-        {/* Habit List */}
-        {loading ? (
-          <View style={styles.centerFlex}>
-            <ActivityIndicator size="large" color={colors.primary} />
-          </View>
-        ) : (
-          <FlatList
-            data={habits}
-            renderItem={renderItem}
-            keyExtractor={keyExtractor}
-            contentContainerStyle={styles.listContent}
-            showsVerticalScrollIndicator={false}
-            ListEmptyComponent={
-              <View style={styles.emptyState}>
-                <Ionicons name="leaf-outline" size={64} color={colors.border} />
-                <Text style={[Typography.body, { color: colors.textSecondary, marginTop: Spacing.m, textAlign: 'center' }]}>
-                  No habits tracked yet. {"\n"} Tap the + button to start growing!
-                </Text>
-              </View>
-            }
-          />
-        )}
-
-        <AddHabitModal 
-          visible={modalVisible} 
-          onClose={() => setModalVisible(false)} 
-          onAdd={addHabit} 
+        {/* List */}
+        <FlatList
+          data={habits}
+          renderItem={renderItem}
+          keyExtractor={keyExtractor}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <Ionicons name="add-circle-outline" size={48} color={colors.border} />
+              <Text style={[Typography.body, { color: colors.textSecondary, marginTop: Spacing.m, textAlign: 'center' }]}>
+                No habits yet{'\n'}Tap + to start tracking
+              </Text>
+            </View>
+          }
         />
 
+        <AddHabitModal
+          visible={modalVisible}
+          onClose={() => setModalVisible(false)}
+          onAdd={addHabit}
+        />
       </SafeAreaView>
-    </GradientBackground>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: Spacing.m,
     paddingTop: Spacing.m,
-    marginBottom: Spacing.m,
+    paddingBottom: Spacing.s,
   },
   addButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
   },
-  progressContainer: {
+  progressWrapper: {
     paddingHorizontal: Spacing.m,
-    marginBottom: Spacing.l,
+    paddingBottom: Spacing.m,
   },
-  progressTextRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.xs,
-  },
-  progressBarBg: {
-    height: 8,
-    borderRadius: 4,
-    width: '100%',
+  progressBg: {
+    height: 4,
+    borderRadius: 2,
     overflow: 'hidden',
   },
-  progressBarFill: {
+  progressFill: {
     height: '100%',
-    borderRadius: 4,
+    borderRadius: 2,
   },
   listContent: {
     paddingHorizontal: Spacing.m,
-    paddingBottom: Spacing.xxl * 2, // Scroll clearance
+    paddingBottom: 120,
   },
-  cardWrapper: {
-    marginBottom: Spacing.s,
+  habitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 14,
   },
-  centerFlex: {
-    flex: 1,
+  checkCircle: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    alignItems: 'center',
     justifyContent: 'center',
+  },
+  streakBadge: {
+    flexDirection: 'row',
     alignItems: 'center',
   },
   emptyState: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: Spacing.xxl,
-  }
+    marginTop: 80,
+  },
 });

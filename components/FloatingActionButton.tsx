@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useAppTheme } from '../context/ThemeContext';
 import { Metrics, Spacing } from '../theme/colors';
+import { useSensoryFeedback } from '../hooks/useSensoryFeedback';
 
 interface FloatingActionButtonProps {
   onPress: () => void;
@@ -12,11 +13,13 @@ interface FloatingActionButtonProps {
 
 export const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({ onPress, icon = 'add' }) => {
   const { colors } = useAppTheme();
+  const { mediumImpact } = useSensoryFeedback();
 
   return (
     <Animated.View entering={FadeInUp.delay(300).springify()} style={styles.container}>
       <TouchableOpacity 
         style={[styles.fab, { backgroundColor: colors.primary }]}
+        onPressIn={() => mediumImpact()}
         onPress={onPress}
         activeOpacity={0.8}
       >

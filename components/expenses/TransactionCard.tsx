@@ -1,12 +1,13 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { FadeInLeft } from 'react-native-reanimated';
+import Animated, { FadeInUp } from 'react-native-reanimated';
+import { Swipeable } from 'react-native-gesture-handler';
 import { useAppTheme } from '../../context/ThemeContext';
 import { Typography } from '../../theme/typography';
 import { Spacing, Metrics } from '../../theme/colors';
-import { ExpenseEntry, ExpenseCategory } from '../../hooks/useExpensesData';
-import { Card } from '../Card';
+import { ExpenseEntry } from '../../hooks/useExpensesData';
+import { useSensoryFeedback } from '../../hooks/useSensoryFeedback';
 
 interface TransactionCardProps {
   entry: ExpenseEntry;
@@ -14,81 +15,98 @@ interface TransactionCardProps {
   index: number;
 }
 
-const getCategoryDetails = (category: string) => {
+const getCategoryColor = (category: string) => {
   switch(category) {
-    case 'Food': return { icon: 'fast-food', color: '#F59E0B' };
-    case 'Travel': return { icon: 'airplane', color: '#3B82F6' };
-    case 'Coffee': return { icon: 'cafe', color: '#8B5CF6' };
-    case 'Shopping': return { icon: 'bag-handle', color: '#EC4899' };
-    default: return { icon: 'receipt', color: '#10B981' };
+    case 'Food': return '#F59E0B';
+    case 'Travel': return '#3B82F6';
+    case 'Coffee': return '#8B5CF6';
+    case 'Shopping': return '#EC4899';
+    default: return '#10B981';
   }
 };
 
 export const TransactionCard: React.FC<TransactionCardProps> = ({ entry, onDelete, index }) => {
   const { colors } = useAppTheme();
+  const { heavyImpact } = useSensoryFeedback();
   
   const dateObj = entry.createdAt?.toDate ? entry.createdAt.toDate() : new Date(entry.createdAt);
   const timeString = isNaN(dateObj.getTime()) ? 'Recent' : dateObj.toLocaleDateString([], { month: 'short', day: 'numeric' });
-  const { icon, color } = getCategoryDetails(entry.category);
+  const categoryColor = getCategoryColor(entry.category);
+
+  const handleSwipeOpen = () => {
+    // Haptic "thud" when the threshold is reached
+    heavyImpact();
+    onDelete(entry.id);
+  };
+
+  const renderRightActions = () => {
+    return (
+      <View style={[styles.deleteAction, { backgroundColor: colors.error }]}>
+        <Ionicons name="trash" size={24} color="#FFF" />
+      </View>
+    );
+  };
 
   return (
-    <Animated.View entering={FadeInLeft.delay(index * 100).duration(400).springify()} style={styles.wrapper}>
-      <Card style={styles.cardContainer}>
-        <View style={styles.leftSection}>
-          <View style={[styles.iconBox, { backgroundColor: color + '20' }]}>
-            <Ionicons name={icon as any} size={22} color={color} />
+    <Animated.View entering={FadeInUp.delay(index * 100).duration(400).springify()} style={styles.wrapper}>
+      <Swipeable 
+        renderRightActions={renderRightActions}
+        onSwipeableOpen={handleSwipeOpen}
+        friction={2}
+        rightThreshold={60}
+      >
+        <View style={[styles.bentoTile, colors.glass as any]}>
+          <View style={styles.topRow}>
+             {/* Minimalist dot glyph */}
+             <View style={[styles.dot, { backgroundColor: categoryColor }]} />
+             <Text style={[Typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
+                {entry.category}
+             </Text>
           </View>
-          <View style={styles.textStack}>
-            <Text style={[Typography.h3, { color: colors.textPrimary }]} numberOfLines={1}>
-              {entry.category}
-            </Text>
-            <Text style={[Typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
-              {entry.note || 'No note'} • {timeString}
-            </Text>
+          
+          <View style={styles.bottomBlock}>
+             <Text style={[Typography.h2, { color: colors.textPrimary }]} numberOfLines={1}>
+               ${entry.amount.toFixed(2)}
+             </Text>
+             <Text style={[Typography.caption, { color: colors.textSecondary, opacity: 0.6 }]} numberOfLines={1}>
+               {entry.note || timeString}
+             </Text>
           </View>
         </View>
-
-        <View style={styles.rightSection}>
-          <Text style={[Typography.h2, { color: colors.textPrimary, marginBottom: 2 }]}>
-            ${entry.amount.toFixed(2)}
-          </Text>
-          <TouchableOpacity onPress={() => onDelete(entry.id)} hitSlop={{top: 10, right: 10, bottom: 10, left: 10}}>
-            <Ionicons name="trash-outline" size={16} color={colors.error} />
-          </TouchableOpacity>
-        </View>
-      </Card>
+      </Swipeable>
     </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginBottom: Spacing.s,
+    flex: 1, // Let it fill the 48% or 100% wrapper in the parent
   },
-  cardContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  bentoTile: {
     padding: Spacing.m,
+    borderRadius: 24,
+    height: 120, // fixed height gives the bento grid uniformity
+    justifyContent: 'space-between',
   },
-  leftSection: {
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
-    marginRight: Spacing.m,
   },
-  iconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: Spacing.s,
+  },
+  bottomBlock: {
+    marginTop: 'auto',
+  },
+  deleteAction: {
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: Spacing.m,
-  },
-  textStack: {
-    flex: 1,
-  },
-  rightSection: {
-    alignItems: 'flex-end',
+    width: 80,
+    height: '100%',
+    borderRadius: 24,
+    marginLeft: Spacing.s,
   }
 });

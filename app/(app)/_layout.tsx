@@ -1,58 +1,37 @@
-import { Drawer } from 'expo-router/drawer';
-import { CustomDrawerContent } from '../../components/CustomDrawerContent';
+import React, { createContext, useContext } from 'react';
+import { Tabs } from 'expo-router';
+import { useSharedValue, SharedValue } from 'react-native-reanimated';
+import { CustomTabBar } from '../../components/ui/CustomTabBar';
 import { useAppTheme } from '../../context/ThemeContext';
-import { Ionicons } from '@expo/vector-icons';
+
+export const ScrollContext = createContext<{ scrollVelocityY: SharedValue<number> } | null>(null);
+
+export const useGlobalScroll = () => {
+  return useContext(ScrollContext);
+};
 
 export default function AppLayout() {
   const { colors } = useAppTheme();
+  
+  const scrollVelocityY = useSharedValue(0);
 
   return (
-    <Drawer
-      drawerContent={(props) => <CustomDrawerContent {...props} />}
-      screenOptions={({ navigation }) => ({
-        headerStyle: {
-          backgroundColor: colors.background,
-          shadowColor: 'transparent',
-          elevation: 0,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-        },
-        headerTintColor: colors.textPrimary,
-        headerLeft: () => (
-          <Ionicons
-            name="menu"
-            size={28}
-            color={colors.textPrimary}
-            style={{ marginLeft: 16 }}
-            onPress={() => navigation.toggleDrawer()}
-          />
-        ),
-      })}
-    >
-      <Drawer.Screen 
-        name="dashboard" 
-        options={{ title: 'Dashboard' }} 
-      />
-      <Drawer.Screen 
-        name="habits" 
-        options={{ title: 'Habits' }} 
-      />
-      <Drawer.Screen 
-        name="journal" 
-        options={{ title: 'Journal' }} 
-      />
-      <Drawer.Screen 
-        name="expenses" 
-        options={{ title: 'Expenses' }} 
-      />
-      <Drawer.Screen 
-        name="focus" 
-        options={{ title: 'Focus Timer' }} 
-      />
-      <Drawer.Screen 
-        name="settings" 
-        options={{ title: 'Settings' }} 
-      />
-    </Drawer>
+    <ScrollContext.Provider value={{ scrollVelocityY }}>
+      <Tabs
+        tabBar={(props) => <CustomTabBar {...props} scrollVelocityY={scrollVelocityY} />}
+        screenOptions={{
+          headerShown: false,
+        }}
+      >
+        <Tabs.Screen name="dashboard" options={{ title: 'Dashboard' }} />
+        <Tabs.Screen name="habits" options={{ title: 'Habits' }} />
+        <Tabs.Screen name="journal" options={{ title: 'Journal' }} />
+        <Tabs.Screen name="expenses" options={{ title: 'Expenses' }} />
+        <Tabs.Screen name="focus" options={{ title: 'Focus' }} />
+        
+        {/* Hide settings from the main tab bar, but keep it accessible */}
+        <Tabs.Screen name="settings" options={{ href: null }} />
+      </Tabs>
+    </ScrollContext.Provider>
   );
 }

@@ -1,31 +1,21 @@
-import axios from 'axios';
-
 export interface QuoteData {
   text: string;
   author: string;
 }
 
-const FALLBACK_QUOTES: QuoteData[] = [
+const QUOTES: QuoteData[] = [
   { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
   { text: "It always seems impossible until it's done.", author: "Nelson Mandela" },
   { text: "Small daily improvements over time lead to stunning results.", author: "Robin Sharma" },
-  { text: "Don't watch the clock; do what it does. Keep going.", author: "Sam Levenson" }
+  { text: "Don't watch the clock; do what it does. Keep going.", author: "Sam Levenson" },
+  { text: "Success is not final, failure is not fatal: it is the courage to continue that counts.", author: "Winston Churchill" },
+  { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+  { text: "Believe you can and you're halfway there.", author: "Theodore Roosevelt" },
+  { text: "Your limitation—it's only your imagination.", author: "Unknown" },
 ];
 
 export const fetchDailyQuote = async (): Promise<QuoteData> => {
-  try {
-    const response = await axios.get('https://zenquotes.io/api/today');
-    if (response.data && response.data.length > 0) {
-      return {
-        text: response.data[0].q,
-        author: response.data[0].a,
-      };
-    }
-  } catch (error) {
-    console.warn("Quote fetch failed, using fallback", error);
-  }
-
-  // Fallback to local random if API fails
-  const randomIndex = Math.floor(Math.random() * FALLBACK_QUOTES.length);
-  return FALLBACK_QUOTES[randomIndex];
+  // Use local quotes to avoid CORS issues on web
+  const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+  return QUOTES[dayOfYear % QUOTES.length];
 };

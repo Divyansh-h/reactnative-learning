@@ -67,23 +67,23 @@ export const QuickStatGrid = () => {
 
   return (
     <View style={styles.gridContainer}>
-      <Card style={styles.gridItem}>
+      <View style={[styles.gridItem, colors.glass as any, { borderRadius: 24, padding: 16 }]}>
         <View style={styles.rowBetween}>
           <Text style={[Typography.caption, { color: colors.textSecondary }]}>Water</Text>
           <Ionicons name="water" size={16} color="#3B82F6" />
         </View>
-        <Text style={[Typography.h3, { color: colors.textPrimary, marginTop: Spacing.s }]}>3 / 8</Text>
+        <Text style={[Typography.h2, { color: colors.textPrimary, marginTop: 8 }]}>3 / 8</Text>
         <Text style={[Typography.caption, { color: colors.textSecondary }]}>Glasses</Text>
-      </Card>
+      </View>
 
-      <Card style={styles.gridItem}>
+      <View style={[styles.gridItem, colors.glass as any, { borderRadius: 24, padding: 16 }]}>
         <View style={styles.rowBetween}>
           <Text style={[Typography.caption, { color: colors.textSecondary }]}>Focus</Text>
           <Ionicons name="timer" size={16} color="#EF4444" />
         </View>
-        <Text style={[Typography.h3, { color: colors.textPrimary, marginTop: Spacing.s }]}>45m</Text>
+        <Text style={[Typography.h2, { color: colors.textPrimary, marginTop: 8 }]}>45m</Text>
         <Text style={[Typography.caption, { color: colors.textSecondary }]}>Deep Work</Text>
-      </Card>
+      </View>
     </View>
   );
 };

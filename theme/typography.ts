@@ -1,32 +1,40 @@
-export const Typography = {
+import { StyleSheet } from 'react-native';
+
+export const Typography = StyleSheet.create({
   h1: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: '700' as const,
-    lineHeight: 40,
+    letterSpacing: -0.5,
   },
   h2: {
-    fontSize: 24,
-    fontWeight: '700' as const,
-    lineHeight: 32,
+    fontSize: 22,
+    fontWeight: '600' as const,
+    letterSpacing: -0.3,
   },
   h3: {
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '600' as const,
-    lineHeight: 28,
+    letterSpacing: -0.2,
   },
   body: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '400' as const,
-    lineHeight: 24,
+    lineHeight: 22,
+    letterSpacing: -0.1,
   },
   caption: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '400' as const,
-    lineHeight: 20,
+    letterSpacing: 0,
   },
   button: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600' as const,
+    letterSpacing: -0.1,
+  },
+  mono: {
+    fontSize: 13,
+    fontWeight: '500' as const,
     letterSpacing: 0.5,
   },
-};
+});

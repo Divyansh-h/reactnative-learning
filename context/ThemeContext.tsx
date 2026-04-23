@@ -18,7 +18,7 @@ const ThemeContext = createContext<ThemeContextType>({
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const systemColorScheme = useColorScheme();
-  const [isDark, setIsDark] = useState(systemColorScheme === 'dark');
+  const [isDark, setIsDark] = useState(true); // Default dark for monochrome aesthetic
 
   useEffect(() => {
     setIsDark(systemColorScheme === 'dark');

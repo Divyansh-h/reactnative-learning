@@ -1,5 +1,6 @@
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { ThemeProvider, useAppTheme } from '../context/ThemeContext';
+import { ToastProvider } from '../context/ToastContext';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { TimerProvider } from '../context/TimerContext';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -27,10 +28,16 @@ const InitialLayout = () => {
     if (isLoading) return;
 
     const inAuthGroup = segments[0] === '(auth)';
+    const inAppGroup = segments[0] === '(app)';
 
     if (!user && !inAuthGroup) {
+      // Not logged in → send to login
       router.replace('/(auth)/login');
     } else if (user && inAuthGroup) {
+      // Logged in but on login page → send to dashboard
+      router.replace('/(app)/dashboard');
+    } else if (user && !inAppGroup) {
+      // Logged in but stuck at root index → send to dashboard
       router.replace('/(app)/dashboard');
     }
   }, [user, isLoading, segments]);
@@ -53,11 +60,13 @@ export default function RootLayout() {
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
           <ThemeProvider>
-            <AuthProvider>
-              <TimerProvider>
-                <InitialLayout />
-              </TimerProvider>
-            </AuthProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <TimerProvider>
+                  <InitialLayout />
+                </TimerProvider>
+              </AuthProvider>
+            </ToastProvider>
           </ThemeProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>

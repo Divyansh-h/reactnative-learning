@@ -1,14 +1,21 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, TouchableOpacityProps, ActivityIndicator } from 'react-native';
+import { Pressable, Text, StyleSheet, ActivityIndicator, ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useAppTheme } from '../context/ThemeContext';
 import { Metrics, Spacing } from '../theme/colors';
 import { Typography } from '../theme/typography';
+import { useSensoryFeedback } from '../hooks/useSensoryFeedback';
 
-interface ButtonProps extends TouchableOpacityProps {
+interface ButtonProps {
   title: string;
   variant?: 'primary' | 'secondary' | 'outline';
   loading?: boolean;
+  onPress?: () => void;
+  disabled?: boolean;
+  style?: ViewStyle | ViewStyle[];
 }
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export const Button: React.FC<ButtonProps> = ({ 
   title, 
@@ -16,9 +23,12 @@ export const Button: React.FC<ButtonProps> = ({
   loading = false, 
   style, 
   disabled,
-  ...props 
+  onPress,
 }) => {
   const { colors } = useAppTheme();
+  const { lightImpact } = useSensoryFeedback();
+  
+  const scaleAnim = useSharedValue(1);
 
   const getBackgroundColor = () => {
     if (variant === 'outline') return 'transparent';
@@ -32,9 +42,34 @@ export const Button: React.FC<ButtonProps> = ({
     return '#FFFFFF';
   };
 
+  const handlePressIn = () => {
+    if (disabled || loading) return;
+    lightImpact();
+    // Scale Down
+    scaleAnim.value = withSpring(0.95, { stiffness: 300, damping: 20 });
+  };
+
+  const handlePressOut = () => {
+    if (disabled || loading) return;
+    // Scale Up to > 1.0, then it bounces back natively via the spring properties if pushed hard, 
+    // or we can simulate a pop by scaling to 1.05 then back to 1.
+    scaleAnim.value = withSpring(1.05, { stiffness: 400, damping: 10 }, () => {
+       scaleAnim.value = withSpring(1, { stiffness: 300, damping: 15 });
+    });
+  };
+
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: scaleAnim.value }]
+    };
+  });
+
   return (
-    <TouchableOpacity
+    <AnimatedPressable
       disabled={disabled || loading}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      onPress={onPress}
       style={[
         styles.container,
         { 
@@ -43,9 +78,9 @@ export const Button: React.FC<ButtonProps> = ({
           borderWidth: variant === 'outline' ? 2 : 0,
           opacity: disabled ? 0.6 : 1,
         },
-        style,
+        animatedStyle,
+        style as any,
       ]}
-      {...props}
     >
       {loading ? (
         <ActivityIndicator color={getTextColor()} />
@@ -54,7 +89,7 @@ export const Button: React.FC<ButtonProps> = ({
           {title}
         </Text>
       )}
-    </TouchableOpacity>
+    </AnimatedPressable>
   );
 };
 

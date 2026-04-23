@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { DrawerContentScrollView, DrawerContentComponentProps } from '@react-navigation/drawer';
 import { useAuth } from '../context/AuthContext';
 import { useAppTheme } from '../context/ThemeContext';
@@ -9,14 +9,21 @@ import { Metrics, Spacing } from '../theme/colors';
 import { signOut } from 'firebase/auth';
 import { auth } from '../services/firebase';
 import Animated, { FadeInLeft } from 'react-native-reanimated';
+import { useRouter } from 'expo-router';
 
 export const CustomDrawerContent = (props: DrawerContentComponentProps) => {
   const { colors, isDark } = useAppTheme();
   const { user } = useAuth();
+  const router = useRouter();
   const { state, navigation } = props;
 
-  const handleLogout = () => {
-    signOut(auth);
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      router.replace('/(auth)/login');
+    } catch (error: any) {
+      Alert.alert('Sign Out Failed', error.message);
+    }
   };
 
   const menuItems = [

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Animated, { FadeInLeft } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
+import { Swipeable } from 'react-native-gesture-handler';
 import { useAppTheme } from '../../context/ThemeContext';
 import { Typography } from '../../theme/typography';
 import { Spacing, Metrics } from '../../theme/colors';
@@ -24,6 +25,14 @@ export const TimelineCard: React.FC<TimelineCardProps> = ({ entry, onDelete, ind
 
   const moodData = MOODS.find(m => m.type === entry.mood) || MOODS[0];
 
+  const renderRightActions = () => {
+    return (
+      <View style={[styles.deleteAction, { backgroundColor: colors.error }]}>
+        <Ionicons name="trash" size={24} color="#FFF" />
+      </View>
+    );
+  };
+
   return (
     <Animated.View entering={FadeInLeft.delay(index * 100).duration(500).springify()} style={styles.container}>
       {/* Timeline Axis */}
@@ -33,22 +42,27 @@ export const TimelineCard: React.FC<TimelineCardProps> = ({ entry, onDelete, ind
       </View>
 
       {/* Card Content */}
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <View style={styles.headerRow}>
-          <View style={styles.dateGroup}>
-            <Text style={[Typography.h3, { marginRight: Spacing.s }]}>{moodData.emoji}</Text>
-            <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-              {dateString} • {timeString}
-            </Text>
+      <Swipeable
+        renderRightActions={renderRightActions}
+        onSwipeableOpen={() => onDelete(entry.id)}
+        friction={2}
+        rightThreshold={50}
+        containerStyle={{ flex: 1 }}
+      >
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.headerRow}>
+            <View style={styles.dateGroup}>
+              <Text style={[Typography.h3, { marginRight: Spacing.s }]}>{moodData.emoji}</Text>
+              <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                {dateString} • {timeString}
+              </Text>
+            </View>
           </View>
-          <TouchableOpacity onPress={() => onDelete(entry.id)} style={styles.deleteBtn} hitSlop={{top: 10, right: 10, bottom: 10, left: 10}}>
-            <Ionicons name="trash-outline" size={16} color={colors.textSecondary} />
-          </TouchableOpacity>
+          <Text style={[Typography.body, { color: colors.textPrimary, marginTop: Spacing.xs }]}>
+            {entry.text}
+          </Text>
         </View>
-        <Text style={[Typography.body, { color: colors.textPrimary, marginTop: Spacing.xs }]}>
-          {entry.text}
-        </Text>
-      </View>
+      </Swipeable>
     </Animated.View>
   );
 };
@@ -95,5 +109,13 @@ const styles = StyleSheet.create({
   },
   deleteBtn: {
     padding: 4,
+  },
+  deleteAction: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 70,
+    marginVertical: 1, // To avoid clipping card borders
+    borderTopRightRadius: Metrics.borderRadius,
+    borderBottomRightRadius: Metrics.borderRadius,
   }
 });

@@ -1,15 +1,13 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { GradientBackground } from '../components/GradientBackground';
-import { Card } from '../components/Card';
 import { CircularProgress } from '../components/timer/CircularProgress';
 import { Typography } from '../theme/typography';
 import { useAppTheme } from '../context/ThemeContext';
-import { useTimer, SessionRecord } from '../context/TimerContext';
-import { Spacing, Metrics } from '../theme/colors';
+import { useTimer } from '../context/TimerContext';
+import { useSensoryFeedback } from '../hooks/useSensoryFeedback';
 
 const formatTime = (seconds: number) => {
   const m = Math.floor(seconds / 60).toString().padStart(2, '0');
@@ -17,182 +15,134 @@ const formatTime = (seconds: number) => {
   return `${m}:${s}`;
 };
 
-const formatSessionDate = (iso: string) => {
-  const d = new Date(iso);
-  return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-};
-
 export const FocusTimerScreen = () => {
   const { colors, isDark } = useAppTheme();
-  const { phase, timeRemaining, totalTime, sessionCount, sessions, startTimer, pauseTimer, resumeTimer, resetTimer } = useTimer();
+  const { phase, timeRemaining, totalTime, startTimer, pauseTimer, resumeTimer, resetTimer } = useTimer();
+  const { lightImpact } = useSensoryFeedback();
+  const previousTimeRef = useRef(timeRemaining);
+  const [label, setLabel] = useState('');
 
   const progress = totalTime > 0 ? timeRemaining / totalTime : 0;
   const isRunning = phase === 'focus' || phase === 'break';
+  
+  // Minimalist monochrome selection, or pure white for dark mode
+  const progressColor = colors.textPrimary;
 
-  const phaseLabel = phase === 'focus' ? '🎯 Focus Time' 
-    : phase === 'break' ? '☕ Break Time' 
-    : phase === 'paused' ? '⏸ Paused' 
-    : '🚀 Ready';
+  useEffect(() => {
+    // Heartbeat every 10 seconds logic
+    if (isRunning && timeRemaining !== previousTimeRef.current) {
+      if (timeRemaining % 10 === 0 && timeRemaining !== totalTime) {
+        // Very faint, anchoring heartbeat pattern
+        lightImpact();
+      }
+    }
+    previousTimeRef.current = timeRemaining;
+  }, [timeRemaining, isRunning, totalTime, lightImpact]);
 
-  const progressColor = phase === 'break' ? '#10B981' : '#8B5CF6';
+  // Handle single tap for play/pause and long press for reset
+  const handleTap = () => {
+    lightImpact();
+    if (phase === 'idle') startTimer();
+    else if (phase === 'paused') resumeTimer();
+    else pauseTimer();
+  };
 
-  const renderSessionItem = ({ item, index }: { item: SessionRecord; index: number }) => (
-    <Animated.View entering={FadeInDown.delay(index * 60).duration(300)}>
-      <View style={[styles.sessionRow, { borderBottomColor: colors.border }]}>
-        <View style={styles.sessionLeft}>
-          <Ionicons 
-            name={item.phase === 'focus' ? 'flame' : 'cafe'} 
-            size={18} 
-            color={item.phase === 'focus' ? '#8B5CF6' : '#10B981'} 
-          />
-          <Text style={[Typography.body, { color: colors.textPrimary, marginLeft: Spacing.s }]}>
-            {item.phase === 'focus' ? 'Focus' : 'Break'} — {item.durationMinutes}m
-          </Text>
-        </View>
-        <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-          {formatSessionDate(item.completedAt)}
-        </Text>
-      </View>
-    </Animated.View>
-  );
+  const handleLongPress = () => {
+    if (phase !== 'idle') {
+      lightImpact();
+      Alert.alert('Reset Timer', 'Are you sure you want to stop this session?', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Reset', onPress: resetTimer, style: 'destructive' }
+      ]);
+    }
+  };
+
+  const statusLabel = phase === 'idle' ? 'Tap to start' : phase === 'paused' ? 'Tap to resume' : 'Tap to pause';
 
   return (
-    <GradientBackground>
-      <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
-        <FlatList
-          data={sessions.slice(0, 20)}
-          keyExtractor={item => item.id}
-          renderItem={renderSessionItem}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          ListHeaderComponent={
-            <View>
-              {/* Header */}
-              <View style={styles.header}>
-                <Text style={[Typography.h1, { color: isDark ? '#FFF' : '#1A1A2E' }]}>Focus Timer</Text>
-                <Text style={[Typography.body, { color: colors.textSecondary }]}>
-                  {sessionCount} sessions completed today
-                </Text>
-              </View>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.centerWrap}>
+          <Animated.View entering={FadeIn.delay(300).duration(1000)} style={styles.centerWrap}>
+            
+            <TextInput
+              style={[
+                styles.labelInput, 
+                Typography.h2, 
+                { color: colors.textPrimary, borderBottomColor: colors.border }
+              ]}
+              placeholder="What are you focusing on?"
+              placeholderTextColor={colors.textSecondary}
+              value={label}
+              onChangeText={setLabel}
+              textAlign="center"
+              editable={phase === 'idle'} // Only editable before starting
+            />
 
-              {/* Timer Ring */}
-              <Animated.View entering={FadeInDown.delay(100).duration(600).springify()} style={styles.timerContainer}>
-                <CircularProgress
-                  size={260}
-                  strokeWidth={14}
-                  progress={progress}
-                  trackColor={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}
-                  progressColor={progressColor}
-                >
-                  <Text style={[Typography.caption, { color: colors.textSecondary, marginBottom: 4 }]}>{phaseLabel}</Text>
-                  <Text style={[styles.timerText, { color: colors.textPrimary }]}>
-                    {formatTime(timeRemaining)}
-                  </Text>
-                </CircularProgress>
-              </Animated.View>
+            <TouchableOpacity 
+               activeOpacity={0.9} 
+               onPress={handleTap} 
+               onLongPress={handleLongPress}
+               delayLongPress={600}
+               style={styles.touchArea}
+            >
+               <CircularProgress
+                 size={320}
+                 strokeWidth={2} // Ultra thin line
+                 progress={progress}
+                 trackColor={isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'}
+                 progressColor={progressColor}
+               >
+                 <Text style={[styles.timerText, { color: colors.textPrimary }]}>
+                   {formatTime(timeRemaining)}
+                 </Text>
+                 <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 12, letterSpacing: 2, textTransform: 'uppercase' }]}>
+                   {statusLabel}
+                 </Text>
+               </CircularProgress>
+            </TouchableOpacity>
 
-              {/* Controls */}
-              <Animated.View entering={FadeInDown.delay(200).duration(600).springify()} style={styles.controls}>
-                {phase === 'idle' ? (
-                  <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: '#8B5CF6' }]} onPress={startTimer}>
-                    <Ionicons name="play" size={28} color="#FFF" />
-                    <Text style={[Typography.button, { color: '#FFF', marginLeft: Spacing.s }]}>Start Focus</Text>
-                  </TouchableOpacity>
-                ) : phase === 'paused' ? (
-                  <View style={styles.controlRow}>
-                    <TouchableOpacity style={[styles.controlBtn, { backgroundColor: '#8B5CF6' }]} onPress={resumeTimer}>
-                      <Ionicons name="play" size={24} color="#FFF" />
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.controlBtn, { backgroundColor: colors.error }]} onPress={resetTimer}>
-                      <Ionicons name="stop" size={24} color="#FFF" />
-                    </TouchableOpacity>
-                  </View>
-                ) : (
-                  <View style={styles.controlRow}>
-                    <TouchableOpacity style={[styles.controlBtn, { backgroundColor: '#F59E0B' }]} onPress={pauseTimer}>
-                      <Ionicons name="pause" size={24} color="#FFF" />
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.controlBtn, { backgroundColor: colors.error }]} onPress={resetTimer}>
-                      <Ionicons name="stop" size={24} color="#FFF" />
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </Animated.View>
+            {phase !== 'idle' && (
+               <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 40 }]}>
+                 Long press circle to stop session
+               </Text>
+            )}
 
-              {/* History Header */}
-              {sessions.length > 0 && (
-                <Text style={[Typography.h3, { color: colors.textPrimary, marginTop: Spacing.xl, marginBottom: Spacing.m }]}>
-                  Session History
-                </Text>
-              )}
-            </View>
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Ionicons name="timer-outline" size={48} color={colors.border} />
-              <Text style={[Typography.body, { color: colors.textSecondary, marginTop: Spacing.m, textAlign: 'center' }]}>
-                No sessions yet.{"\n"}Start your first focus session!
-              </Text>
-            </View>
-          }
-        />
+          </Animated.View>
+        </KeyboardAvoidingView>
       </SafeAreaView>
-    </GradientBackground>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  listContent: {
-    paddingHorizontal: Spacing.m,
-    paddingTop: Spacing.m,
-    paddingBottom: Spacing.xxl * 2,
+  root: {
+    flex: 1,
   },
-  header: {
-    marginBottom: Spacing.l,
+  container: {
+    flex: 1,
+    paddingBottom: 120, // Clear tab bar
   },
-  timerContainer: {
+  centerWrap: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: Spacing.xl,
+    width: '100%',
   },
-  timerText: {
-    fontSize: 52,
-    fontWeight: '200',
-    letterSpacing: 4,
+  labelInput: {
+    marginBottom: 60,
+    width: '80%',
+    paddingBottom: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  controls: {
-    alignItems: 'center',
-  },
-  primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.m,
-    borderRadius: 30,
-  },
-  controlRow: {
-    flexDirection: 'row',
-    gap: Spacing.m,
-  },
-  controlBtn: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+  touchArea: {
     justifyContent: 'center',
     alignItems: 'center',
   },
-  sessionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: Spacing.m,
-    borderBottomWidth: 1,
-  },
-  sessionLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  emptyState: {
-    alignItems: 'center',
-    marginTop: Spacing.xxl,
-  },
+  timerText: {
+    fontSize: 72,
+    fontWeight: '200',
+    letterSpacing: 2,
+    marginTop: 10,
+  }
 });

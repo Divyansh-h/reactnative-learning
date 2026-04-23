@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { Vibration, AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Haptics from 'expo-haptics';
 
 export type TimerPhase = 'idle' | 'focus' | 'break' | 'paused';
 
@@ -99,8 +100,12 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [phase]);
 
   const handlePhaseComplete = useCallback((completedPhase: 'focus' | 'break') => {
-    // Vibrate on completion
-    Vibration.vibrate([0, 400, 200, 400]);
+    // 3 increasing haptic pulses on finish
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium), 300);
+      setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), 600);
+    }
 
     const record: SessionRecord = {
       id: Date.now().toString(),
